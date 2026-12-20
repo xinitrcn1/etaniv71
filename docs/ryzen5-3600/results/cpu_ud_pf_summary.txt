@@ -1,0 +1,105 @@
+==========================================================================
+AMD/x86-64 #UD-before-#PF & JIT Spurious SIGILL/SIGSEGV Categorizer
+==========================================================================
+CPU Vendor : AuthenticAMD
+CPU Model  : AMD Ryzen 5 3600 6-Core Processor              
+CPU Sig    : family=23 model=113 stepping=0
+ISA Basis  : xspe x86-64 (2646 unique forms)
+
+
+  Pass 1 Totals (4449 emitted encodings across 2646 xspe forms):
+    PREMATURE #UD (SIGILL before #PF)   : 1036
+    PREMATURE #GP (SI_KERNEL before #PF): 0
+    OVER-FETCH #PF (SIGSEGV at len)     : 0 (+ 1 standalone prefix 'lock')
+    Compliant #UD at full len (unsupp.) : 143
+    Compliant #GP at full len (priv.)   : 48
+    Compliant valid execution           : 3136
+    Compliant other traps (#DE/#BP/etc) : 19
+    Skipped full-len exec (syscall/etc) : 70 (splits 1..L-1 still tested)
+    PROT_RW(NX) vs PROT_NONE diffs      : 0
+
+--- PASS 2: Exhaustive Opcode-Space Predecoder Length Audit ---
+  [2A] Invalid-in-64-bit 1-byte opcodes:
+       0x82 -> hw_len(mod=11)=3, hw_len(mod=10)=7 (UD) [legacy 32-bit operand fetch before #UD]
+       0x9A -> hw_len(mod=11)=7, hw_len(mod=10)=7 (UD) [legacy 32-bit operand fetch before #UD]
+       0xD4 -> hw_len(mod=11)=2, hw_len(mod=10)=2 (UD) [legacy 32-bit operand fetch before #UD]
+       0xD5 -> hw_len(mod=11)=2, hw_len(mod=10)=2 (UD) [legacy 32-bit operand fetch before #UD]
+       0xEA -> hw_len(mod=11)=7, hw_len(mod=10)=7 (UD) [legacy 32-bit operand fetch before #UD]
+       Summary: 15 opcodes decode as 1B #UD; 5 opcodes fetch 32-bit operands (2..7B) before #UD
+  [2B] Legacy 0F xx no-ModRM #UD opcodes (hw_len=2, NP=23, 66/F2/F3=24):
+       04 0A 0C 0E 24 25 26 27 36 37 39 3B 3C 3D 3E 3F
+       7A 7B A6 A7 AA B9 FF
+       Notable ModRM-bearing ISA opcodes truncated to 2B (PREMATURE #UD):
+       - 0F B9 /r (UD1), 0F FF /r (UD0), 0F 24/26 (legacy MOV TR), 0F A6/A7 (PadLock/CMPXCHG)
+       0F 78 (VMREAD/SSE4a) predecode lengths:
+       - NP 0F 78 C0 (VMREAD, arch=3)  -> hw_len=5 (UD) [+2B OVER-FETCH #PF!]
+       - F3 0F 78 C0 (undef,  arch=4)  -> hw_len=6 (UD) [+2B OVER-FETCH #PF!]
+       - 66 0F 78 C0 ib ib (EXTRQ)     -> hw_len=6 (EXEC)
+       - F2 0F 78 C0 ib ib (INSERTQ)   -> hw_len=6 (EXEC)
+  [2C] Legacy 0F 38 xx / 0F 3A xx premature #UDs: 0F38=0/256, 0F3A=0/256
+  [2D] 8F /1..7 (removed AMD XOP prefix vs POP r/m64):
+       8F /1..7 reg (arch=2B): 7/7 OVER-FETCH to hw_len=5 (+3B spurious #PF!)
+       8F /1..7 [rax+disp32] (arch=6B): 7/7 PREMATURE #UD at hw_len=5 (-1B SIGILL!)
+  [2E] VEX map 1 (C5 / C4.0F) shared legacy-0F predecode table anomalies:
+       No-ModRM premature #UD (hw=3 vs >=4)        : 50/256 opcodes
+       MOV CR/DR ignored-mod (20..23, hw=4 vs 8)   : 4/256 opcodes
+       Legacy Jcc rel32 leak (80..8F, hw=7 vs 4)   : 16/256 opcodes (+3B OVER-FETCH)
+       Legacy SSE4a 0F 78 leak (hw=6 vs 4)         : 1/256 opcodes (+2B OVER-FETCH)
+       Legacy 3DNow/imm8 leak (0F,70..73,A4,AC,BA,C4,C5): 10/256 opcodes (+1B OVER-FETCH)
+       VEX3 map 2 (0F38) / map 3 (0F3A) premature  : m2=0/256, m3=0/256
+  [2F] EVEX maps 0..7 (62 F<m> 7C 48 op modrm) 2-bit mmm aliasing audit:
+       EVEX map=0: hw5(noModRM)=  0 hw6=  0 hw7(+imm8)=  0 hw9(+rel32)= 0 ign_mod=0
+       EVEX map=1: hw5(noModRM)=  0 hw6=  0 hw7(+imm8)=  0 hw9(+rel32)= 0 ign_mod=0
+       EVEX map=2: hw5(noModRM)=  0 hw6=  0 hw7(+imm8)=  0 hw9(+rel32)= 0 ign_mod=0
+       EVEX map=3: hw5(noModRM)=  0 hw6=  0 hw7(+imm8)=  0 hw9(+rel32)= 0 ign_mod=0
+       EVEX map=4: hw5(noModRM)=  0 hw6=  0 hw7(+imm8)=  0 hw9(+rel32)= 0 ign_mod=0 (0 diffs vs m&3) [aliases map 0]
+       EVEX map=5: hw5(noModRM)=  0 hw6=  0 hw7(+imm8)=  0 hw9(+rel32)= 0 ign_mod=0 (0 diffs vs m&3) [AVX-512 FP16 -> aliases map 1!]
+       EVEX map=6: hw5(noModRM)=  0 hw6=  0 hw7(+imm8)=  0 hw9(+rel32)= 0 ign_mod=0 (0 diffs vs m&3) [AVX-512 FP16 -> aliases map 2!]
+       EVEX map=7: hw5(noModRM)=  0 hw6=  0 hw7(+imm8)=  0 hw9(+rel32)= 0 ign_mod=0 (0 diffs vs m&3) [aliases map 3 -> 256/256 +1B OVER-FETCH!]
+
+--- PASS 3: JIT Prefix-Collision, >15B & Page-Boundary Hazard Suite ---
+  [3A] REX (0x40) + VEX/EVEX across all 721 VEX + 633 EVEX xspe forms:
+       Low regs  (VEX1/P0 mod=11 -> hw=3): 1354 PREMATURE #UD (SIGILL), 0 OVER-FETCH
+       High regs (VEX1/P0 mod=10 -> hw=7): 135 PREMATURE #UD (SIGILL), 612 OVER-FETCH #PF (SIGSEGV)
+  [3B] Non-REX invalid prefix / EVEX-reserved / LOCK controls: 5/9 compliant (#PF before #UD)
+  [3C] >15-byte instruction length limit & UD1/UD0 #GP bypass:
+       11x2E + ADD EAX,imm32 (16B): hw_len=15 -> GP (trap=13 si_code=128 si_addr=(nil))
+       12x2E + ADD EAX,imm32 (17B): hw_len=15 -> GP (trap=13 si_code=128 si_addr=(nil))
+       13x66 + UD1 [disp32]  (20B): hw_len=15 -> UD (trap=6, bypasses 15B #GP!)
+       13x66 + UD0 [disp32]  (20B): hw_len=15 -> UD (trap=6, bypasses 15B #GP!)
+  [3D] 0x66 + 64-bit near branch RIP truncation (rel16 instead of rel32):
+       66 E9 00 00    (JMP rel16) -> RIP16_PF at rip=0x2000 (truncated to 16-bit!)
+       66 E8 00 00    (CALL rel16)-> RIP16_PF at rip=0x2000 (truncated to 16-bit!)
+       XOR+66 0F 84   (JE rel16)  -> RIP16_PF at rip=0x2000 (truncated to 16-bit!)
+  [3E] Valid page-end execution (1B RET, 5B JMP->RET, 15B NOP ending @4095): 3/3 clean (0 spurious faults)
+
+==========================================================================
+JIT Fault Categorization Summary (Spurious SIGILL vs Spurious SIGSEGV)
+==========================================================================
+SPURIOUS SIGILL (#UD trap=6 before #PF trap=14, L_hw < L_arch):
+  1. Architectural UD1 (0F B9 /r) & UD0 (0F FF /r) straddling RX->NX/NONE
+     -> Fires #UD at split=2 without fetching ModRM/SIB/disp; also bypasses 15B #GP.
+  2. REX (40..4F) + VEX/EVEX with VEX1/P0 bits[7:6]=11 or 00 (non-SIB/RIP)
+     -> Parsed as legacy LES/LDS/BOUND (hw=3), firing #UD up to 12B early.
+  3. Legacy 0F xx no-ModRM unassigned/historic opcodes (23 NP / 24 prefixed)
+     -> Includes 0F 24/26 (MOV TR), 0F A6/A7, 0F B9, 0F FF.
+  4. VEX map 1 (50 opcodes) & EVEX map 1/5 (49 opcodes) + 20..23 ignored-mod
+     -> Inherited from Zen 4 shared legacy-0F predecode table; EVEX m5 aliases m1.
+  5. 8F /1..7 [mem+disp32] (arch 6B) -> Removed AMD XOP predecode stops at 5B.
+
+SPURIOUS SIGSEGV (#PF trap=14 over-fetch, #GP trap=13 SI_KERNEL, or RIP16):
+  1. REX (40..4F) + VEX/EVEX with VEX1/P0 bits[7:6]=10 (high regs r8..15/xmm8..31)
+     -> Legacy LES/LDS/BOUND expects disp32 (+SIB) -> hw=7..8 > 5..7B -> #PF on Page 2!
+  2. Legacy 0F 78 (VMREAD) & F3 0F 78 & VEX map1 78
+     -> Unconditional AMD SSE4a ib ib predecode -> +2B OVER-FETCH #PF on Page 2!
+  3. 8F /1..7 reg (8F C8..F8, arch 2B) -> Removed XOP predecode fetches 5B (+3B #PF!).
+  4. EVEX map 7 (all 256 opcodes) -> Aliases map 3 (0F3A) -> +1B imm8 OVER-FETCH #PF!
+  5. VEX/EVEX map 1/5 opcodes 80..8F (+3B Jcc), 0F (+1B 3DNow), 70..73/A4/AC/BA/C4/C5 (+1B).
+  6. >15-byte instructions at split=15 -> #GP (trap=13 SI_KERNEL si_addr=0) BEFORE #PF!
+  7. 0x66 + near branch (66 E8/E9/0F 8x) -> rel16 + 16-bit RIP truncation -> SIGSEGV @0x0000xxxx.
+  8. Legacy 32-bit-only 1B opcodes 82, 9A, EA, D4, D5 -> fetch 2..7B before #UD.
+
+SAFE BASELINE:
+  - All 4,196+ valid canonical xspe x86-64 encodings obey fetch-#PF before execution,
+    never over-fetch past L_arch, and execute cleanly right up to byte 4095 of an RX page.
+  - PROT_READ|PROT_WRITE (NX) and PROT_NONE guard pages behave identically (0 diffs).

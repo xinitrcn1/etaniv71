@@ -1,0 +1,19 @@
+ngpu_probe: GP107-A
+  rm=580.196.11, sm61 (arch 0x130 impl 0x7), compute=0xc1c0 channel=0xc06f qmd=v2, vram=3072 MiB, /dev/nvidia0
+  raw RM path: no libcuda; SASS sm_61 blobs; doorbell=BAR1 USERD; params cbuf0+0x140
+  gt out raw: 18f3154506ff7000 18f315450705c800 0001000000000000 00000002f2df8414 00000002f2e80b06 0000000000000000 0000000000000000 0000000000000000  (d=65536)
+  gt raw: gt_delta=415744 ns, clk_delta=558834 cycles (eff_sclk=1.344 GHz)
+  spin kernel: 65536 dependent-add iterations
+gpu_spin_kernel_ns         med=415744     min=413696     max=3934208  (n=256)
+  loads raw: delta=4395008 ns, canary_n=16384 (expect 16384)
+gpu_load_dep_ns            med=284        min=268        max=286  (n=16)
+gpu_load_dep_sysmem_ns     med=1075       min=1053       max=1089  (n=16)
+gpu_store_membar_ns        med=175        min=175        max=175  (n=16)
+gpu_store_plain_ns         med=9          min=9          max=9  (n=16)
+gpu_store_membar_sys_ns    med=175        min=156        max=175  (n=16)
+gpu_store_plain_sys_ns     med=12         min=11         max=12  (n=16)
+host_sem_only_sync_ns      med=4675       min=4658       max=4698  (n=5)
+host_launch_sync_ns        med=14536      min=14517      max=14703  (n=5)
+host_launch_noinv_ns       med=11899      min=11737      max=11904  (n=5)
+host_launch_only_ns        med=488        min=488        max=512  (n=5)
+host_clflush_mapped_ns     med=6          min=6          max=6  (n=5)

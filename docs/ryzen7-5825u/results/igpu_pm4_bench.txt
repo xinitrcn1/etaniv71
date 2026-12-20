@@ -1,0 +1,42 @@
+Device: /dev/dri/renderD128 (0x15e7, GC 9.0, 8 CUs, wave64, RT=100.000 MHz)
+
+=== SECTION 1: PM4 PACKET & CACHE-INVALIDATION COSTS (GC 9.0, N=256/IB) ===
+  RELEASE_TS -> RELEASE_TS (0 packets)        :  5680.0 ns total (EOP bracket baseline)
+  PKT3_NOP (1 DW)                             : med=   60.0 ns/pkt (min=  60.0, max=  60.3)
+  PKT3_WRITE_DATA (32-bit, WR_CONFIRM)        : med=  149.5 ns/pkt (min= 148.3, max= 826.9)
+  PKT3_COPY_DATA (64-bit mem->mem, WR_CFM)    : med=  425.2 ns/pkt (min= 423.8, max= 426.2)
+  PKT3_EVENT_WRITE (CS_PARTIAL_FLUSH)         : med=   58.8 ns/pkt (min=  58.8, max=  60.0)
+  ACQUIRE_MEM GL0/GL1_INV (L0/L1/K$)          : med=  167.3 ns/pkt (min= 166.2, max= 167.5)
+  ACQUIRE_MEM ICACHE_INV (I$+L0/L1)           : med=  166.7 ns/pkt (min= 165.2, max= 167.5)
+  ACQUIRE_MEM GL2_WB (L2 writeback only)      : med=  340.8 ns/pkt (min= 340.5, max= 341.2)
+  ACQUIRE_MEM GL2_WB_INV (full L2 WB+INV)     : med=  400.8 ns/pkt (min= 399.7, max= 400.9)
+  ACQUIRE_MEM ALL_INV (I$+K$+L1+L2 WB+INV)    : med=  400.9 ns/pkt (min= 400.9, max= 402.8)
+  ACQUIRE_MEM GL2_WB_INV (range 4 KiB)        : med=  400.9 ns/pkt (min= 400.3, max= 400.9)
+  ACQUIRE_MEM GL2_WB_INV (range 64 KiB)       : med=  400.9 ns/pkt (min= 400.8, max= 403.1)
+
+=== SECTION 2 (VRAM): ZERO-SHADER PKT3_DMA_DATA FILL & COPY BANDWIDTH ===
+  PKT3_DMA_DATA    4 KiB (VRAM): fill=   1.80 us (  2.3 GB/s)  copy=   1.04 us (  3.9 GB/s)
+  PKT3_DMA_DATA   64 KiB (VRAM): fill=   2.56 us ( 25.6 GB/s)  copy=   4.04 us ( 16.2 GB/s)
+  PKT3_DMA_DATA  256 KiB (VRAM): fill=   6.60 us ( 39.7 GB/s)  copy=  13.32 us ( 19.7 GB/s)
+  PKT3_DMA_DATA 1024 KiB (VRAM): fill=  23.08 us ( 45.4 GB/s)  copy=  52.92 us ( 19.8 GB/s)
+
+=== SECTION 2 (GTT): ZERO-SHADER PKT3_DMA_DATA FILL & COPY BANDWIDTH ===
+  PKT3_DMA_DATA    4 KiB (GTT): fill=   1.12 us (  3.7 GB/s)  copy=   1.60 us (  2.6 GB/s)
+  PKT3_DMA_DATA   64 KiB (GTT): fill=   2.96 us ( 22.1 GB/s)  copy=   5.76 us ( 11.4 GB/s)
+  PKT3_DMA_DATA  256 KiB (GTT): fill=   7.04 us ( 37.2 GB/s)  copy=  19.64 us ( 13.3 GB/s)
+  PKT3_DMA_DATA 1024 KiB (GTT): fill=  27.36 us ( 38.3 GB/s)  copy=  80.88 us ( 13.0 GB/s)
+
+=== SECTION 3: ZERO-IOCTL PKT3_WAIT_REG_MEM USERSPACE DOORBELL RTT (N=256) ===
+  WAIT_REG_MEM -> WRITE_DATA doorbell RTT : min=  32.41  p50=  33.94  p90=  34.78  p99=  35.48  mean=  34.01 us
+
+=== SECTION 4: DIRECT GFX9 WAVE64 NOOP SHADER DISPATCH & INTRA-IB BUBBLES ===
+  [Back-to-back DISPATCH_DIRECT (1 setup, no per-dispatch flush)]
+    N=  1 dispatches: med=  440.0 ns/dispatch (min= 440.0, max=1880.0)
+    N= 16 dispatches: med=  117.5 ns/dispatch (min=  85.0, max= 147.5)
+    N= 64 dispatches: med=   73.1 ns/dispatch (min=  68.8, max=  80.6)
+    N=256 dispatches: med=   65.9 ns/dispatch (min=  65.8, max=  65.9)
+  [Per-dispatch DISPATCH_DIRECT + CS_PARTIAL_FLUSH + GL0/L1 INV]
+    N=  1 dispatches: med=  720.0 ns/dispatch (min= 240.0, max=1240.0)
+    N= 16 dispatches: med=  467.5 ns/dispatch (min= 465.0, max= 495.0)
+    N= 64 dispatches: med=  446.2 ns/dispatch (min= 446.2, max= 449.4)
+    N=256 dispatches: med=  440.8 ns/dispatch (min= 440.8, max= 442.3)

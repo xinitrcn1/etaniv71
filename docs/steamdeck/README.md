@@ -23,10 +23,14 @@ The kernel reports the GPU as `GC 10.0` through the compute IP query; the chip i
 | `cpu_rdpru_probe32` | Not run |
 | All other `igpu_*` probes | **Not run, see below** |
 
-**Do not run the other `igpu_*` probes on a Deck as they are.** They include
-`ts_rdna3.h`, which emits RDNA 3 (GFX11) machine code, and they do not check the
-GPU generation first. RDNA 2 encodes instructions differently, so this risks a GPU hang.
-They need an RDNA 2 emitter, and a check on `dev_info.family` would stop them safely until then.
+**The other `igpu_*` probes were not run on the Deck.** They include
+`ts_rdna3.h`, which emits RDNA 3 (GFX11) machine code, and RDNA 2 encodes
+instructions differently. They now check the compute IP generation first and
+refuse to run unless it reports GC 11.x, so on the Deck (GC 10.0) they exit
+before allocating BOs or submitting commands. They still need an RDNA 2 shader
+emitter before they can be run here. `igpu_probe` supports GFX9-GFX11 PM4 and
+was re-verified on the Deck (0 mismatches) after the generation-aware
+`PKT3_ACQUIRE_MEM` change.
 
 ## 1. GPU PM4 writes (`igpu_probe`, 256 writes + flushes)
 

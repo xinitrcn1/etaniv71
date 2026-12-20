@@ -1,0 +1,55 @@
+==========================================================================
+AMD RDPRU (0F 01 FD) 32-bit IA-32 ELF32 Hardware Characterization
+==========================================================================
+CPUID 0x80000008: EBX[4](RDPRU)=1 EDX[31:16](RdpruMaxInput)=1
+
+--- 1. Allowed RDPRU ECX Registers (32-bit mode, 0..65535 + high ranges) ---
+  ECX=0x00000000: EAX=0f970ac0 EDX=00001bd6 ECX=00000000
+  ECX=0x00000001: EAX=2690d88c EDX=00001f60 ECX=00000001
+  Sweep 0x0000..0xFFFF: nonzero=2 faults=0
+  High/MSR ranges (4 x 1024): nonzero=0 faults=0
+
+--- 2. Observable EAX / EDX / ECX / EFLAGS Behaviour (32-bit mode) ---
+  in ECX=00000000 -> sig=0 EAX=0fc90878 EDX=00001bd6 ECX=00000000 efl_diff=00000000
+  in ECX=00000001 -> sig=0 EAX=26c47d92 EDX=00001f60 ECX=00000001 efl_diff=00000000
+  in ECX=00000002 -> sig=0 EAX=00000000 EDX=00000000 ECX=00000002 efl_diff=00000000
+  in ECX=80000000 -> sig=0 EAX=00000000 EDX=00000000 ECX=80000000 efl_diff=00000000
+  in ECX=ffffffff -> sig=0 EAX=00000000 EDX=00000000 ECX=ffffffff efl_diff=00000000
+
+--- 3. Prefixes with RDPRU (0F 01 FD) in 32-bit Mode ---
+  NP 0F 01 FD               -> EXEC EAX=0fd35ba8 EDX=00001bd6 ECX=00000000
+  66 0F 01 FD (OSZ)         -> EXEC EAX=0fd51634 EDX=00001bd6 ECX=00000000
+  F3 0F 01 FD (REP)         -> EXEC EAX=0fd6d0c0 EDX=00001bd6 ECX=00000000
+  F2 0F 01 FD (REPNE)       -> EXEC EAX=0fd886f0 EDX=00001bd6 ECX=00000000
+  F0 0F 01 FD (LOCK)        -> #UD  EAX=deadbeef EDX=55667788 ECX=00000000
+  67 0F 01 FD (ASZ)         -> EXEC EAX=0fdc8590 EDX=00001bd6 ECX=00000000
+  26 0F 01 FD (ES)          -> EXEC EAX=0fde3f8c EDX=00001bd6 ECX=00000000
+  2E 0F 01 FD (CS)          -> EXEC EAX=0fdff64c EDX=00001bd6 ECX=00000000
+  36 0F 01 FD (SS)          -> EXEC EAX=0fe1aebc EDX=00001bd6 ECX=00000000
+  3E 0F 01 FD (DS)          -> EXEC EAX=0fe36894 EDX=00001bd6 ECX=00000000
+  64 0F 01 FD (FS)          -> EXEC EAX=0fe52194 EDX=00001bd6 ECX=00000000
+  65 0F 01 FD (GS)          -> EXEC EAX=0fe6d758 EDX=00001bd6 ECX=00000000
+  40 0F 01 FD (INC EAX;RD)  -> EXEC EAX=0fe891c0 EDX=00001bd6 ECX=00000000
+  41 0F 01 FD (INC ECX;RD)  -> EXEC EAX=26e6f821 EDX=00001f60 ECX=00000001
+  48 0F 01 FD (DEC EAX;RD)  -> EXEC EAX=0febff40 EDX=00001bd6 ECX=00000000
+  C5 F8 01 FD (VEX2.NP)     -> #UD  EAX=deadbeef EDX=55667788 ECX=00000000
+  C5 F9 01 FD (VEX2.66)     -> #UD  EAX=deadbeef EDX=55667788 ECX=00000000
+  C4 E1 78 01 FD (VEX3.0F)  -> #UD  EAX=deadbeef EDX=55667788 ECX=00000000
+  62 F1 7C 48 01 FD (EVEX)  -> #UD  EAX=deadbeef EDX=55667788 ECX=00000000
+  12x2E + 0F 01 FD (15B)    -> EXEC EAX=0ff53108 EDX=00001bd6 ECX=00000000
+  13x2E + 0F 01 FD (16B)    -> #GP  EAX=deadbeef EDX=55667788 ECX=00000000
+
+--- 4. Cross-Page (RX -> RW/NX & PROT_NONE) & Cross-Cacheline (32-bit) ---
+  0F 01 FD split=1/3 p2=RW(NX) -> sig=11 trap=14 err=0x00000015 eip_off=+0 EAX=deadbeef EDX=55667788 [POISON]
+  0F 01 FD split=2/3 p2=RW(NX) -> sig=11 trap=14 err=0x00000015 eip_off=+0 EAX=deadbeef EDX=55667788 [POISON]
+  0F 01 FD split=3/3 p2=RW(NX) -> sig=11 trap=14 err=0x00000015 eip_off=+3 EAX=0fffc9d4 EDX=00001bd6 [READ MPERF]
+  0F 01 FD split=1/3 p2=NONE   -> sig=11 trap=14 err=0x00000014 eip_off=+0 EAX=deadbeef EDX=55667788 [POISON]
+  0F 01 FD split=2/3 p2=NONE   -> sig=11 trap=14 err=0x00000014 eip_off=+0 EAX=deadbeef EDX=55667788 [POISON]
+  0F 01 FD split=3/3 p2=NONE   -> sig=11 trap=14 err=0x00000014 eip_off=+3 EAX=100976cc EDX=00001bd6 [READ MPERF]
+  13x2E + 0F 01 FD (16B): split=14 -> sig=11 trap=14 | split=15 -> sig=11 trap=13 (premature #GP!)
+  64B split off=62 RDPRU      -> sig=0 EAX=100f3214 EDX=00001bd6
+  64B split off=62 RDPRU;UD2  -> sig=4 trap=6 EAX=1010c858 [READ MPERF]
+  64B split off=62 UD2;RDPRU  -> sig=4 trap=6 EAX=deadbeef [POISON]
+  64B split off=63 RDPRU      -> sig=0 EAX=10147568 EDX=00001bd6
+  64B split off=63 RDPRU;UD2  -> sig=4 trap=6 EAX=101609b4 [READ MPERF]
+  64B split off=63 UD2;RDPRU  -> sig=4 trap=6 EAX=deadbeef [POISON]

@@ -195,9 +195,9 @@ int main(int argc, char **argv)
     if (ts_igpu_open(&gpu, dev_path) != 0)
         return 1;
 
-    if (gpu.compute_ip.hw_ip_version_major != 11u) {
-        fprintf(stderr, "[warn] Expected GC 11.x (RDNA 3) shader core, detected GC %u.%u\n",
-                gpu.compute_ip.hw_ip_version_major, gpu.compute_ip.hw_ip_version_minor);
+    if (ts_igpu_require_gc_major(&gpu, 11u, "igpu_trefi") != 0) {
+        ts_igpu_close(&gpu);
+        return 1;
     }
 
     double rt_khz = (double)gpu.dev_info.gpu_counter_freq;

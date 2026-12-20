@@ -755,6 +755,10 @@ int main(void)
     ts_igpu_t g;
     if (ts_igpu_open(&g, NULL) != 0)
         return 1;
+    if (ts_igpu_require_gc_major(&g, 11u, "igpu_uarch") != 0) {
+        ts_igpu_close(&g);
+        return 1;
+    }
 
     printf("Device: %s (0x%04x, family=%u, GC %u.%u, %u CUs, wave=%u, RT=%.3f MHz, rings=0x%x)\n\n",
            g.dev_path, g.dev_info.device_id, g.dev_info.family,

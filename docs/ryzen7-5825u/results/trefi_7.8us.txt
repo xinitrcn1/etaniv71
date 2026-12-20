@@ -1,0 +1,32 @@
+Pinned to core 2
+TSC: 1.996 GHz
+Expected tREFI: 7.80 us = 15570 cycles
+Probe page: 2097152 bytes (anon+MADV_HUGEPAGE)
+
+=== CALIBRATING ===
+  500000 probes: median=300 (150.3ns) p90=440 p99=1240 p99.9=1680 p99.99=2480
+  Threshold: 1050 (3.5x median)
+  Calibration spikes: 9650 (1.930%)
+
+=== PROBING (20000000 probes) ===
+  Duration: 10.81 s
+  Spikes: 940669 (4.7033%)
+
+=== PERIODICITY ANALYSIS ===
+  Expected tREFI: 15570 cycles (7.80 us)
+  Intervals: 940668 total
+  1T (+-15%): 113508 (12.1%)
+  2T (+-15%): 56856 (6.0%)
+  3T (+-15%): 28268 (3.0%)
+  Other:     742036 (78.9%)
+  Harmonic total: 21.1%
+
+  Histogram peak (near 1T): 15531 cycles (7.78 us), count=3550
+  Expected:                 15570 cycles (7.80 us)
+  Deviation:                0.2%
+  Wide scan [1.5..16.0 us]: peak at 1.77 us (count=7626)
+
+  Spike latency: min=1060 avg=1426 max=247240 cycles
+  Spike latency: min=531.0 avg=714.5 max=123858.7 ns
+
+  VERDICT: WEAK SIGNAL -- 21% at harmonics (borderline)

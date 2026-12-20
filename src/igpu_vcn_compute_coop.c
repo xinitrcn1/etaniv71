@@ -893,6 +893,10 @@ int main(void)
     uint64_t vram_av  = TS_AMDGPU_GEM_CREATE_CPU_ACCESS_REQUIRED | TS_AMDGPU_GEM_CREATE_VM_ALWAYS_VALID;
 
     if (ts_igpu_open(&g, NULL) != 0) return 1;
+    if (ts_igpu_require_gc_major(&g, 11u, "igpu_vcn_compute_coop") != 0) {
+        ts_igpu_close(&g);
+        return 1;
+    }
 
     vk_coop_ctx_t v;
     if (vk_coop_init(&v) != 0) {

@@ -1,0 +1,164 @@
+=== AMDGPU (GC 9.0) IO_URING & DRM SYNCOBJ EVENT-DRIVEN STRIDE SUITE ===
+  Device: 0x15e7, CUs=8, rings=0xf, clock=100.000 MHz
+
+=== SECTION 1: IO_URING KERNEL & SANDBOX CAPABILITY PROBE ===
+  /proc/sys/kernel/io_uring_disabled : 0
+  /proc/sys/kernel/io_uring_group    : -1
+  io_uring_setup(default)             : AVAILABLE (rc=0, OK)
+  io_uring_setup(SINGLE_ISSUER|COOP)  : AVAILABLE (rc=0, OK)
+  io_uring_setup(SINGLE|DEFER_TASKRUN): AVAILABLE (rc=0, OK)
+  io_uring_setup(SQPOLL)              : AVAILABLE (rc=0, OK)
+  IORING_OP_URING_CMD on /dev/dri/renderD128: cqe.res=-95 (Operation not supported)
+
+=== SECTION 2: DRM SYNCOBJ / SYNC_FILE / EVENTFD PRIMITIVE OVERHEADS (N=256) ===
+  DRM_IOCTL_SYNCOBJ_CREATE + DESTROY            : min=  5.59  p50=  6.15  p99=  7.96  mean=  6.24 us
+  DRM_IOCTL_SYNCOBJ_RESET (1 handle)            : min=  3.28  p50=  4.19  p99=  5.24  mean=  4.06 us
+  AMDGPU_CS ioctl (plain, 1 IB chunk)           : min=  7.54  p50=  9.01  p99= 12.85  mean=  9.08 us
+  AMDGPU_CS ioctl (+ SYNCOBJ_OUT binary)        : min=  8.17  p50=  9.64  p99= 13.27  mean=  9.89 us
+  AMDGPU_CS ioctl (+ SYNCOBJ_TIMELINE_SIGNAL)   : min=  8.45  p50=  9.99  p99= 12.50  mean= 10.12 us
+  SYNCOBJ_HANDLE_TO_FD(SYNC_FILE) + close()     : min=  4.75  p50=  5.66  p99=  6.78  mean=  5.68 us
+  DRM_IOCTL_SYNCOBJ_EVENTFD (bind 1 point)      : min=  3.70  p50=  4.33  p99=  6.29  mean=  4.46 us
+
+=== SECTION 3A: STRIDE PIPELINE COMPARISON (1 COMPUTE RING, GPU EOP STRIDE & HOST US/SUB) ===
+
+  --- Depth N= 1 in-flight IBs (1 ring) ---
+  Wait Primitive      | Sub us/IB | Tot us/IB |  Submits/s | GPU dTS p50 | GPU dTS p99
+  AMDGPU_WAIT_CS      |    9.99 us |   37.64 us |     26.6 k/s |     0.00 us |    0.00 us
+  SYNCOBJ_WAIT(bin)   |    9.92 us |   37.23 us |     26.9 k/s |     0.00 us |    0.00 us
+  TIMELINE_WAIT       |   10.41 us |   44.00 us |     22.7 k/s |     0.00 us |    0.00 us
+  TIMELINE+DEADLINE   |   10.13 us |   43.02 us |     23.2 k/s |     0.00 us |    0.00 us
+  io_uring POLL_ADD   |    9.78 us |   36.11 us |     27.7 k/s |     0.00 us |    0.00 us
+  SYNCOBJ_EVENTFD     |   10.13 us |   42.95 us |     23.3 k/s |     0.00 us |    0.00 us
+  GTT_SPIN (0-wait)   |    9.15 us |   17.32 us |     57.7 k/s |     0.00 us |    0.00 us
+
+  --- Depth N= 2 in-flight IBs (1 ring) ---
+  Wait Primitive      | Sub us/IB | Tot us/IB |  Submits/s | GPU dTS p50 | GPU dTS p99
+  AMDGPU_WAIT_CS      |    9.01 us |   25.32 us |     39.5 k/s |    14.68 us |   14.68 us
+  SYNCOBJ_WAIT(bin)   |    9.01 us |   18.16 us |     55.1 k/s |     3.04 us |    3.04 us
+  TIMELINE_WAIT       |    9.32 us |   26.02 us |     38.4 k/s |     8.40 us |    8.40 us
+  TIMELINE+DEADLINE   |    9.32 us |   24.72 us |     40.4 k/s |     8.56 us |    8.56 us
+  io_uring POLL_ADD   |   10.76 us |   28.64 us |     34.9 k/s |    14.88 us |   14.88 us
+  SYNCOBJ_EVENTFD     |   10.72 us |   30.28 us |     33.0 k/s |    16.40 us |   16.40 us
+  GTT_SPIN (0-wait)   |   10.23 us |   17.32 us |     57.7 k/s |    15.36 us |   15.36 us
+
+  --- Depth N= 4 in-flight IBs (1 ring) ---
+  Wait Primitive      | Sub us/IB | Tot us/IB |  Submits/s | GPU dTS p50 | GPU dTS p99
+  AMDGPU_WAIT_CS      |    8.45 us |   17.18 us |     58.2 k/s |     4.32 us |   23.04 us
+  SYNCOBJ_WAIT(bin)   |    8.22 us |   15.63 us |     64.0 k/s |     4.32 us |   22.48 us
+  TIMELINE_WAIT       |    8.35 us |   18.60 us |     53.8 k/s |     4.36 us |   21.92 us
+  TIMELINE+DEADLINE   |    8.82 us |   21.02 us |     47.6 k/s |    14.36 us |   22.56 us
+  io_uring POLL_ADD   |    8.42 us |   19.17 us |     52.2 k/s |    14.88 us |   22.40 us
+  SYNCOBJ_EVENTFD     |    9.53 us |   21.37 us |     46.8 k/s |     6.64 us |   23.28 us
+  GTT_SPIN (0-wait)   |    7.87 us |   11.63 us |     86.0 k/s |     3.48 us |   21.96 us
+
+  --- Depth N= 8 in-flight IBs (1 ring) ---
+  Wait Primitive      | Sub us/IB | Tot us/IB |  Submits/s | GPU dTS p50 | GPU dTS p99
+  AMDGPU_WAIT_CS      |    7.80 us |   15.13 us |     66.1 k/s |     4.28 us |   23.84 us
+  SYNCOBJ_WAIT(bin)   |    8.00 us |   16.50 us |     60.6 k/s |    15.00 us |   24.12 us
+  TIMELINE_WAIT       |    8.22 us |   17.19 us |     58.2 k/s |    15.28 us |   23.72 us
+  TIMELINE+DEADLINE   |    9.11 us |   19.90 us |     50.3 k/s |    14.52 us |   26.40 us
+  io_uring POLL_ADD   |    8.32 us |   15.25 us |     65.6 k/s |     4.60 us |   24.24 us
+  SYNCOBJ_EVENTFD     |    8.35 us |   16.18 us |     61.8 k/s |     4.48 us |   24.08 us
+  GTT_SPIN (0-wait)   |    7.58 us |   12.19 us |     82.1 k/s |     3.16 us |   23.08 us
+
+  --- Depth N=16 in-flight IBs (1 ring) ---
+  Wait Primitive      | Sub us/IB | Tot us/IB |  Submits/s | GPU dTS p50 | GPU dTS p99
+  AMDGPU_WAIT_CS      |    7.49 us |   14.25 us |     70.2 k/s |     8.08 us |   23.88 us
+  SYNCOBJ_WAIT(bin)   |    7.53 us |   13.82 us |     72.4 k/s |     3.52 us |   24.08 us
+  TIMELINE_WAIT       |    7.95 us |   15.08 us |     66.3 k/s |     4.68 us |   23.60 us
+  TIMELINE+DEADLINE   |    7.90 us |   12.82 us |     78.0 k/s |     5.84 us |   20.20 us
+  io_uring POLL_ADD   |    7.65 us |   12.37 us |     80.8 k/s |     3.40 us |   19.84 us
+  SYNCOBJ_EVENTFD     |    8.03 us |   12.96 us |     77.2 k/s |     9.08 us |   19.72 us
+  GTT_SPIN (0-wait)   |   10.35 us |   10.73 us |     93.2 k/s |     9.88 us |   16.36 us
+
+  --- Depth N=32 in-flight IBs (1 ring) ---
+  Wait Primitive      | Sub us/IB | Tot us/IB |  Submits/s | GPU dTS p50 | GPU dTS p99
+  AMDGPU_WAIT_CS      |    7.36 us |   12.06 us |     82.9 k/s |     8.40 us |   21.20 us
+  SYNCOBJ_WAIT(bin)   |    7.41 us |   11.62 us |     86.0 k/s |     4.52 us |   20.64 us
+  TIMELINE_WAIT       |    7.67 us |   11.84 us |     84.5 k/s |     6.56 us |   19.92 us
+  TIMELINE+DEADLINE   |    7.60 us |   11.73 us |     85.2 k/s |     7.96 us |   19.88 us
+  io_uring POLL_ADD   |    7.98 us |   10.85 us |     92.2 k/s |     8.24 us |   19.80 us
+  SYNCOBJ_EVENTFD     |    7.88 us |   12.64 us |     79.1 k/s |     8.12 us |   21.24 us
+  GTT_SPIN (0-wait)   |    7.20 us |   11.26 us |     88.8 k/s |     4.92 us |   22.28 us
+
+  --- Depth N=64 in-flight IBs (1 ring) ---
+  Wait Primitive      | Sub us/IB | Tot us/IB |  Submits/s | GPU dTS p50 | GPU dTS p99
+  AMDGPU_WAIT_CS      |    7.12 us |   12.36 us |     80.9 k/s |     4.56 us |   24.36 us
+  SYNCOBJ_WAIT(bin)   |    7.33 us |   12.02 us |     83.2 k/s |     4.96 us |   23.12 us
+  TIMELINE_WAIT       |    7.73 us |   13.04 us |     76.7 k/s |     4.84 us |   25.28 us
+  TIMELINE+DEADLINE   |    7.90 us |   13.39 us |     74.7 k/s |     4.76 us |   24.44 us
+  io_uring POLL_ADD   |    7.60 us |   13.35 us |     74.9 k/s |     4.28 us |   25.12 us
+  SYNCOBJ_EVENTFD     |    7.87 us |   12.43 us |     80.4 k/s |     8.08 us |   21.44 us
+  GTT_SPIN (0-wait)   |    6.99 us |   11.13 us |     89.8 k/s |     3.56 us |   24.08 us
+
+=== SECTION 3B: STRIDE PIPELINE COMPARISON (4 COMPUTE RINGS, GPU EOP STRIDE & HOST US/SUB) ===
+
+  --- Depth N= 1 in-flight IBs (4 rings) ---
+  Wait Primitive      | Sub us/IB | Tot us/IB |  Submits/s | GPU dTS p50 | GPU dTS p99
+  AMDGPU_WAIT_CS      |    9.15 us |   36.74 us |     27.2 k/s |     0.00 us |    0.00 us
+  SYNCOBJ_WAIT(bin)   |    9.22 us |   36.74 us |     27.2 k/s |     0.00 us |    0.00 us
+  TIMELINE_WAIT       |    9.64 us |   44.77 us |     22.3 k/s |     0.00 us |    0.00 us
+  TIMELINE+DEADLINE   |    9.64 us |   44.21 us |     22.6 k/s |     0.00 us |    0.00 us
+  io_uring POLL_ADD   |    9.43 us |   36.67 us |     27.3 k/s |     0.00 us |    0.00 us
+  SYNCOBJ_EVENTFD     |    9.64 us |   43.44 us |     23.0 k/s |     0.00 us |    0.00 us
+  GTT_SPIN (0-wait)   |    9.15 us |   17.53 us |     57.0 k/s |     0.00 us |    0.00 us
+
+  --- Depth N= 2 in-flight IBs (4 rings) ---
+  Wait Primitive      | Sub us/IB | Tot us/IB |  Submits/s | GPU dTS p50 | GPU dTS p99
+  AMDGPU_WAIT_CS      |    8.35 us |   21.02 us |     47.6 k/s |     3.28 us |    3.28 us
+  SYNCOBJ_WAIT(bin)   |    8.35 us |   18.54 us |     53.9 k/s |     2.60 us |    2.60 us
+  TIMELINE_WAIT       |    9.22 us |   23.75 us |     42.1 k/s |     3.20 us |    3.20 us
+  TIMELINE+DEADLINE   |    8.94 us |   22.87 us |     43.7 k/s |     2.16 us |    2.16 us
+  io_uring POLL_ADD   |    9.08 us |   18.68 us |     53.5 k/s |     1.68 us |    1.68 us
+  SYNCOBJ_EVENTFD     |    9.32 us |   25.74 us |     38.9 k/s |     1.92 us |    1.92 us
+  GTT_SPIN (0-wait)   |    8.66 us |   11.38 us |     87.8 k/s |     2.00 us |    2.00 us
+
+  --- Depth N= 4 in-flight IBs (4 rings) ---
+  Wait Primitive      | Sub us/IB | Tot us/IB |  Submits/s | GPU dTS p50 | GPU dTS p99
+  AMDGPU_WAIT_CS      |    8.10 us |   13.22 us |     75.7 k/s |     3.60 us |   13.80 us
+  SYNCOBJ_WAIT(bin)   |    8.59 us |   13.20 us |     75.8 k/s |     3.24 us |   13.80 us
+  TIMELINE_WAIT       |    8.59 us |   16.45 us |     60.8 k/s |     4.16 us |   14.52 us
+  TIMELINE+DEADLINE   |    8.84 us |   18.96 us |     52.7 k/s |     4.28 us |   24.28 us
+  io_uring POLL_ADD   |    8.35 us |   13.81 us |     72.4 k/s |     4.16 us |   14.80 us
+  SYNCOBJ_EVENTFD     |    8.82 us |   16.48 us |     60.7 k/s |     3.68 us |   15.52 us
+  GTT_SPIN (0-wait)   |    8.70 us |   10.41 us |     96.1 k/s |     4.24 us |   13.16 us
+
+  --- Depth N= 8 in-flight IBs (4 rings) ---
+  Wait Primitive      | Sub us/IB | Tot us/IB |  Submits/s | GPU dTS p50 | GPU dTS p99
+  AMDGPU_WAIT_CS      |    8.00 us |   10.68 us |     93.7 k/s |     6.08 us |   14.72 us
+  SYNCOBJ_WAIT(bin)   |    8.11 us |   11.68 us |     85.6 k/s |     4.80 us |   17.24 us
+  TIMELINE_WAIT       |    8.17 us |   12.38 us |     80.8 k/s |     5.20 us |   16.08 us
+  TIMELINE+DEADLINE   |    8.49 us |   11.89 us |     84.1 k/s |     4.76 us |   22.16 us
+  io_uring POLL_ADD   |    7.93 us |   11.38 us |     87.9 k/s |     4.56 us |   17.00 us
+  SYNCOBJ_EVENTFD     |    8.55 us |   12.54 us |     79.8 k/s |     4.80 us |   16.84 us
+  GTT_SPIN (0-wait)   |    7.58 us |    8.49 us |    117.8 k/s |     4.88 us |   13.44 us
+
+  --- Depth N=16 in-flight IBs (4 rings) ---
+  Wait Primitive      | Sub us/IB | Tot us/IB |  Submits/s | GPU dTS p50 | GPU dTS p99
+  AMDGPU_WAIT_CS      |    7.51 us |    8.81 us |    113.5 k/s |     6.56 us |   14.00 us
+  SYNCOBJ_WAIT(bin)   |    7.77 us |    9.19 us |    108.8 k/s |     6.16 us |   13.80 us
+  TIMELINE_WAIT       |    8.04 us |   10.23 us |     97.7 k/s |     5.60 us |   14.56 us
+  TIMELINE+DEADLINE   |    7.96 us |    9.81 us |    101.9 k/s |     6.76 us |   13.80 us
+  io_uring POLL_ADD   |    7.43 us |    8.90 us |    112.4 k/s |     6.00 us |   13.96 us
+  SYNCOBJ_EVENTFD     |    8.20 us |    9.60 us |    104.2 k/s |     4.60 us |   24.12 us
+  GTT_SPIN (0-wait)   |    7.62 us |    7.93 us |    126.2 k/s |     5.64 us |   13.52 us
+
+  --- Depth N=32 in-flight IBs (4 rings) ---
+  Wait Primitive      | Sub us/IB | Tot us/IB |  Submits/s | GPU dTS p50 | GPU dTS p99
+  AMDGPU_WAIT_CS      |    7.26 us |    7.87 us |    127.0 k/s |     5.24 us |   14.12 us
+  SYNCOBJ_WAIT(bin)   |    7.57 us |    8.39 us |    119.2 k/s |     6.04 us |   14.52 us
+  TIMELINE_WAIT       |    7.57 us |    8.57 us |    116.7 k/s |     6.60 us |   13.80 us
+  TIMELINE+DEADLINE   |    7.75 us |    8.87 us |    112.7 k/s |     7.08 us |   14.00 us
+  io_uring POLL_ADD   |    7.35 us |    8.17 us |    122.4 k/s |     5.56 us |   13.40 us
+  SYNCOBJ_EVENTFD     |    7.67 us |    8.67 us |    115.3 k/s |     6.84 us |   14.40 us
+  GTT_SPIN (0-wait)   |    7.20 us |    7.46 us |    134.1 k/s |     6.00 us |   13.64 us
+
+  --- Depth N=64 in-flight IBs (4 rings) ---
+  Wait Primitive      | Sub us/IB | Tot us/IB |  Submits/s | GPU dTS p50 | GPU dTS p99
+  AMDGPU_WAIT_CS      |    7.12 us |    7.43 us |    134.7 k/s |     6.40 us |   14.16 us
+  SYNCOBJ_WAIT(bin)   |    7.59 us |    7.83 us |    127.7 k/s |     6.88 us |   16.28 us
+  TIMELINE_WAIT       |    8.24 us |    8.73 us |    114.5 k/s |     6.56 us |   23.80 us
+  TIMELINE+DEADLINE   |    8.36 us |    8.84 us |    113.2 k/s |     5.88 us |   23.88 us
+  io_uring POLL_ADD   |    8.94 us |    9.30 us |    107.5 k/s |     7.48 us |   17.24 us
+  SYNCOBJ_EVENTFD     |    9.93 us |   10.35 us |     96.6 k/s |     9.84 us |   18.20 us
+  GTT_SPIN (0-wait)   |   10.59 us |   10.65 us |     93.9 k/s |    10.84 us |   20.44 us

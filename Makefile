@@ -23,7 +23,7 @@ XCC_DIR = build/xcc
 
 default: gcc
 
-gcc: $(GCC_DIR)/trefi_probe $(GCC_DIR)/hedged_read $(GCC_DIR)/tailslayer_example $(GCC_DIR)/igpu_probe $(GCC_DIR)/igpu_trefi $(GCC_DIR)/igpu_uarch $(GCC_DIR)/igpu_pipe $(GCC_DIR)/igpu_kmd_overhead $(GCC_DIR)/igpu_ring_trap $(GCC_DIR)/igpu_ib_sg $(GCC_DIR)/igpu_cache_waves $(GCC_DIR)/igpu_hazards $(GCC_DIR)/igpu_iouring_stride $(GCC_DIR)/igpu_vcn_media $(GCC_DIR)/igpu_vcn_compute_coop $(GCC_DIR)/igpu_inval_plan $(GCC_DIR)/cpu_ud_pf_probe $(GCC_DIR)/cpu_rdpru_probe $(GCC_DIR)/cpu_rdpru_probe32
+gcc: $(GCC_DIR)/trefi_probe $(GCC_DIR)/hedged_read $(GCC_DIR)/tailslayer_example $(GCC_DIR)/igpu_probe $(GCC_DIR)/igpu_pm4_bench $(GCC_DIR)/igpu_trefi $(GCC_DIR)/igpu_uarch $(GCC_DIR)/igpu_pipe $(GCC_DIR)/igpu_kmd_overhead $(GCC_DIR)/igpu_ring_trap $(GCC_DIR)/igpu_ib_sg $(GCC_DIR)/igpu_cache_waves $(GCC_DIR)/igpu_hazards $(GCC_DIR)/igpu_iouring_stride $(GCC_DIR)/igpu_vcn_media $(GCC_DIR)/igpu_vcn_compute_coop $(GCC_DIR)/igpu_inval_plan $(GCC_DIR)/cpu_ud_pf_probe $(GCC_DIR)/cpu_rdpru_probe $(GCC_DIR)/cpu_rdpru_probe32 $(GCC_DIR)/ngpu_probe
 
 xcc: $(XCC_DIR)/trefi_probe $(XCC_DIR)/trefi_probe_standalone $(XCC_DIR)/hedged_read $(XCC_DIR)/tailslayer_example $(XCC_DIR)/igpu_probe $(XCC_DIR)/igpu_probe_standalone $(XCC_DIR)/igpu_trefi $(XCC_DIR)/igpu_trefi_standalone $(XCC_DIR)/igpu_uarch $(XCC_DIR)/igpu_uarch_standalone $(XCC_DIR)/igpu_pipe $(XCC_DIR)/igpu_pipe_standalone $(XCC_DIR)/igpu_kmd_overhead $(XCC_DIR)/igpu_kmd_overhead_standalone
 
@@ -43,6 +43,9 @@ $(GCC_DIR)/tailslayer_example: src/tailslayer_example.c include/tailslayer/hedge
 
 $(GCC_DIR)/igpu_probe: src/igpu_probe.c include/tailslayer/ts_igpu.h include/tailslayer/ts_hw.h | $(GCC_DIR)
 	$(CC) $(CFLAGS) src/igpu_probe.c -o $@ -lm
+
+$(GCC_DIR)/igpu_pm4_bench: src/igpu_pm4_bench.c include/tailslayer/ts_igpu.h include/tailslayer/ts_hw.h | $(GCC_DIR)
+	$(CC) $(CFLAGS) src/igpu_pm4_bench.c -o $@ -lm
 
 $(GCC_DIR)/igpu_trefi: src/igpu_trefi.c include/tailslayer/ts_rdna3.h include/tailslayer/ts_igpu.h include/tailslayer/ts_hw.h | $(GCC_DIR)
 	$(CC) $(CFLAGS) src/igpu_trefi.c -o $@ -lm
@@ -79,6 +82,9 @@ $(GCC_DIR)/igpu_vcn_compute_coop: src/igpu_vcn_compute_coop.c include/tailslayer
 
 $(GCC_DIR)/igpu_inval_plan: src/igpu_inval_plan.c include/tailslayer/ts_rdna3.h include/tailslayer/ts_igpu.h include/tailslayer/ts_hw.h | $(GCC_DIR)
 	$(CC) $(CFLAGS) src/igpu_inval_plan.c -o $@ -lm
+
+$(GCC_DIR)/ngpu_probe: src/ngpu_probe.c include/tailslayer/ts_ngpu.h include/tailslayer/ts_ngpu_sass.h | $(GCC_DIR)
+	$(CC) $(CFLAGS) src/ngpu_probe.c -o $@
 
 $(GCC_DIR)/cpu_ud_pf_probe: src/cpu_ud_pf_probe.c include/tailslayer/ts_x86_isa.h | $(GCC_DIR)
 	$(CC) $(CFLAGS) src/cpu_ud_pf_probe.c -o $@

@@ -168,13 +168,15 @@ static void bench_stage_decomposition(ts_igpu_t *g, int ib_bo, int code_bo, int 
     uint32_t align = g->compute_ip.ib_size_alignment > 0 ? g->compute_ip.ib_size_alignment : 32u;
     int i;
 
-    (void)ts_rdna3_emit_noop_kernel((uint32_t *)g->bos[code_bo].cpu_ptr, 1024);
+    (void)ts_igpu_emit_noop_kernel(g->compute_ip.hw_ip_version_major,
+                                   (uint32_t *)g->bos[code_bo].cpu_ptr, 1024);
 
     /* IB: RELEASE_TS(t_gpu0) -> 1 noop shader -> CS_FLUSH -> RELEASE_TS(t_gpu1)
      * CPU spin mode waits directly on d64[1] != 0 (the EOP end timestamp itself!). */
     ts_pm4_reset(&ib, g->bos[ib_bo].cpu_ptr, g->bos[ib_bo].size);
     ts_pm4_release_ts(&ib, va + 0ULL);
-    ts_pm4_dispatch_w32(&ib, g->bos[code_bo].gpu_va, va + 64ULL, 4u, 1u, 1u);
+    ts_pm4_dispatch_gfx(&ib, g->compute_ip.hw_ip_version_major,
+                        g->bos[code_bo].gpu_va, va + 64ULL, 4u, 1u, 1u);
     ts_pm4_release_ts(&ib, va + 8ULL);
     ts_pm4_pad(&ib, align);
 
@@ -330,6 +332,10 @@ int main(void)
     print_docker_seccomp();
     if (ts_igpu_open(&g, NULL) != 0)
         return 1;
+    if (ts_igpu_require_gc_range(&g, 9u, 11u, "igpu_kmd_overhead") != 0) {
+        ts_igpu_close(&g);
+        return 1;
+    }
 
     int ib_bo = ts_igpu_bo_alloc(&g, 65536u, TS_AMDGPU_GEM_DOMAIN_GTT,
         TS_AMDGPU_GEM_CREATE_CPU_ACCESS_REQUIRED | TS_AMDGPU_GEM_CREATE_VM_ALWAYS_VALID,

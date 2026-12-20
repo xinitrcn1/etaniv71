@@ -1,0 +1,47 @@
+=== ENVIRONMENT (/proc/self/status) ===
+  CapEff:	000001ffffffffff
+  NoNewPrivs:	0
+  Seccomp:	0
+  Seccomp_filters:	0
+  GPU node: /dev/dri/renderD128 (0x15e7, GC 9.0, RT=100.000 MHz, EOP clock-sync bracket=16.34 us)
+
+=== SECTION 1: SYSCALL & DRM IOCTL BASELINES (UNDER DOCKER SECCOMP) ===
+  clock_gettime(MONOTONIC) [vDSO/sys]   : min= 489.00  p50=1397.00  p90=1467.00  p99=1467.00  mean=1332.59 ns
+  getpid() [kernel + seccomp-bpf]       : min= 908.00  p50=1816.00  p90=1955.00  p99=1956.00  mean=1686.21 ns
+  DRM_IOCTL_VERSION [DRM core ioctl]    : min=3283.00  p50=4191.00  p90=4330.00  p99=4749.00  mean=4107.63 ns
+  AMDGPU_INFO(TIMESTAMP) [KMD + reg]    : min=4680.00  p50=5657.00  p90=6216.00  p99=6705.00  mean=5692.05 ns
+
+=== SECTION 2A: WARM SUBMIT + WAIT_CS DECOMPOSITION (N=128) ===
+  1. AMDGPU_CS ioctl() in kernel        : min=   7.61  p50=   9.22  p90=  10.13  p99=  13.83  mean=   9.52 us
+  2. Submit enter -> GPU IB start       : min= -64.62  p50= -58.99  p90= -55.30  p99= -42.19  mean= -58.57 us
+  3. GPU IB exec (1 noop shader)        : min=   0.24  p50=   0.80  p90=   1.08  p99=   4.08  mean=   0.80 us
+  4. GPU EOP -> WAIT_CS return (IRQ)    : min=  89.97  p50=  94.11  p90=  97.83  p99= 111.75  mean=  94.53 us
+  TOTAL CPU->GPU->CPU round-trip        : min=  32.83  p50=  35.27  p90=  37.64  p99=  73.54  mean=  36.76 us
+
+=== SECTION 2B: WARM SUBMIT + CPU SPIN DECOMPOSITION (N=128) ===
+  1. AMDGPU_CS ioctl() in kernel        : min=   7.54  p50=   8.59  p90=  10.06  p99=  11.80  mean=   8.84 us
+  2. Submit enter -> GPU IB start       : min= -71.22  p50= -66.42  p90= -61.36  p99= -57.03  mean= -66.20 us
+  3. GPU IB exec (1 noop shader)        : min=   0.24  p50=   0.80  p90=   1.12  p99=   1.32  mean=   0.71 us
+  4. GPU EOP -> CPU spin visibility     : min=  81.18  p50=  84.83  p90=  86.83  p99=  87.47  mean=  84.72 us
+  TOTAL CPU->GPU->CPU round-trip        : min=  15.78  p50=  18.65  p90=  22.91  p99=  29.05  mean=  19.23 us
+
+=== SECTION 2C: COLD (2ms IDLE) SUBMIT + WAIT_CS DECOMPOSITION (N=128) ===
+  1. AMDGPU_CS ioctl() in kernel        : min=  10.82  p50=  18.23  p90=  28.15  p99=  38.48  mean=  21.03 us
+  2. Submit enter -> GPU IB start       : min=-565.32  p50=-179.49  p90=  48.54  p99= 316.70  mean=-191.51 us
+  3. GPU IB exec (1 noop shader)        : min=   4.88  p50=  15.68  p90=  17.91  p99=  27.96  mean=  12.83 us
+  4. GPU EOP -> WAIT_CS return (IRQ)    : min= 142.29  p50= 512.43  p90= 744.82  p99=1060.01  mean= 514.64 us
+  TOTAL CPU->GPU->CPU round-trip        : min= 137.59  p50= 311.28  p90= 695.76  p99= 960.11  mean= 335.97 us
+
+=== SECTION 3: AMDGPU_CS KERNEL COST VS BO_HANDLES RESERVATION COUNT ===
+  0 BO_HANDLES (VM_ALWAYS_VALID only)   : min=   8.10  p50=  16.62  p90=  19.42  p99=  27.66  mean=  15.65 us
+   1 BO_HANDLES (ttm_eu_reserve_buffers): min=   8.17  p50=  11.24  p90=  14.04  p99=  24.86  mean=  11.71 us
+   2 BO_HANDLES (ttm_eu_reserve_buffers): min=   7.61  p50=   9.08  p90=  10.62  p99=  12.99  mean=   9.40 us
+   4 BO_HANDLES (ttm_eu_reserve_buffers): min=   8.45  p50=  10.89  p90=  11.87  p99=  12.43  mean=  10.70 us
+   8 BO_HANDLES (ttm_eu_reserve_buffers): min=   9.78  p50=  20.11  p90=  21.86  p99=  24.30  mean=  18.53 us
+  12 BO_HANDLES (ttm_eu_reserve_buffers): min=  14.39  p50=  21.23  p90=  22.28  p99=  23.54  mean=  20.93 us
+
+=== SECTION 4: COMPUTE RING VS GFX RING KERNEL SUBMIT OVERHEAD ===
+  AMDGPU_HW_IP_COMPUTE (NOP IB) cs_ioctl: min=   8.03  p50=   9.57  p90=  11.66  p99=  20.60  mean=  10.23 us
+  AMDGPU_HW_IP_COMPUTE (NOP IB) cs+wait : min=  33.87  p50=  36.11  p90=  40.51  p99=  64.32  mean=  37.21 us
+  AMDGPU_HW_IP_GFX     (NOP IB) cs_ioctl: min=   6.98  p50=   9.50  p90=  10.69  p99=  13.20  mean=   9.60 us
+  AMDGPU_HW_IP_GFX     (NOP IB) cs+wait : min=  31.99  p50=  36.74  p90=  38.20  p99=  42.53  mean=  36.91 us

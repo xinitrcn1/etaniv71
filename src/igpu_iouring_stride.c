@@ -344,8 +344,13 @@ int main(void)
 
     if (ts_igpu_open(&g, NULL) != 0)
         return 1;
+    if (ts_igpu_require_gc_range(&g, 9u, 11u, "igpu_iouring_stride") != 0) {
+        ts_igpu_close(&g);
+        return 1;
+    }
 
-    printf("=== GFX1103 IO_URING & DRM SYNCOBJ EVENT-DRIVEN STRIDE SUITE ===\n");
+    printf("=== AMDGPU (GC %u.%u) IO_URING & DRM SYNCOBJ EVENT-DRIVEN STRIDE SUITE ===\n",
+           g.compute_ip.hw_ip_version_major, g.compute_ip.hw_ip_version_minor);
     printf("  Device: 0x%04x, CUs=%u, rings=0x%x, clock=%.3f MHz\n",
            g.dev_info.device_id, g.dev_info.cu_active_number,
            g.compute_ip.available_rings, (double)g.dev_info.gpu_counter_freq / 1000.0);
@@ -362,7 +367,8 @@ int main(void)
         return 1;
     }
 
-    (void)ts_rdna3_emit_noop_kernel((uint32_t *)g.bos[code_bo].cpu_ptr, 1024);
+    (void)ts_igpu_emit_noop_kernel(g.compute_ip.hw_ip_version_major,
+                                   (uint32_t *)g.bos[code_bo].cpu_ptr, 1024);
 
     /* Pre-build 64 distinct IB slices (256 B each) where slice i writes its GPU EOP clock
      * to ts64[i] and sentinel = 1 to sent32[i] so we get exact per-IB GPU inter-arrival stride! */
@@ -378,7 +384,8 @@ int main(void)
     for (uint32_t i = 0; i < MAX_N; i++) {
         ts_pm4_ib_t ib;
         ts_pm4_reset(&ib, (uint8_t *)g.bos[ib_bo].cpu_ptr + (size_t)i * SLICE_BYTES, SLICE_BYTES);
-        ts_pm4_dispatch_w32(&ib, g.bos[code_bo].gpu_va, ts_va + 8192ULL, 4u, 1u, 1u);
+        ts_pm4_dispatch_gfx(&ib, g.compute_ip.hw_ip_version_major,
+                            g.bos[code_bo].gpu_va, ts_va + 8192ULL, 4u, 1u, 1u);
         ts_pm4_copy_data(&ib, 0, 9u /* GPU_CLOCK_COUNT */, TS_COPY_DST_MEM,
                          0ULL, ts_va + (uint64_t)i * 8ULL, 1, 1, 0u, 0u, 0);
         ts_pm4_write_data32(&ib, sent_va + (uint64_t)i * 4ULL, 1u);

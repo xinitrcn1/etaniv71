@@ -1,7 +1,7 @@
 /*
  * igpu_probe.c — Direct AMD iGPU PM4 writer & DRAM buffer probe (raw C99)
  *
- * Talks directly to /dev/dri/renderD* via Linux amdgpu DRM ioctls and GFX10/11
+ * Talks directly to /dev/dri/renderD* via Linux amdgpu DRM ioctls and GFX9/10/11
  * compute-ring PM4 packets (no libdrm, Mesa, Vulkan, or ROCm). Compiles cleanly
  * under both gcc/clang and xspe's tools/xcc.
  */
@@ -97,6 +97,14 @@ int main(int argc, char **argv)
     if (ts_igpu_open(&gpu, dev_path) != 0)
         return 1;
 
+    if (gpu.compute_ip.hw_ip_version_major < 9u ||
+        gpu.compute_ip.hw_ip_version_major > 11u) {
+        fprintf(stderr, "igpu_probe: refusing to run on GC %u.%u (supports GFX9-GFX11 PM4)\n",
+                gpu.compute_ip.hw_ip_version_major, gpu.compute_ip.hw_ip_version_minor);
+        ts_igpu_close(&gpu);
+        return 1;
+    }
+
     fprintf(stderr, "=== AMDGPU DIRECT DEVICE ===\n");
     fprintf(stderr, "  Node:        %s (fd=%d, ctx=%u)\n", gpu.dev_path, gpu.fd, gpu.ctx_id);
     fprintf(stderr, "  Device ID:   0x%04x (family=%u, rev=%u, ext_rev=0x%x, fusion=%d)\n",
@@ -176,7 +184,7 @@ int main(int argc, char **argv)
     for (uint32_t k = 0; k < n_writes; k++) {
         uint64_t dst = base_va + 0x1000ULL + (uint64_t)k * 64ULL;
         ts_pm4_write_data32(&ib, dst, 0xA5000000u | k);
-        ts_pm4_acquire_mem(&ib, TS_GCR_GL2_WB_INV);
+        ts_pm4_acquire_mem_gfx(&ib, gpu.compute_ip.hw_ip_version_major, TS_GCR_GL2_WB_INV);
     }
 
     ts_pm4_release_ts(&ib, base_va + 0x088ULL);

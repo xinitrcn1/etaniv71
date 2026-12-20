@@ -1,0 +1,70 @@
+Main thread pinned to core 14
+TSC frequency: 1.996 GHz
+Replica page: 2097152 bytes (anon+MADV_HUGEPAGE)
+[warn] /proc/self/pagemap PFN unavailable (non-root/Docker); relying on virtual offset (channel_offset=256, bit=8)
+replica_0: virt=0x7fd3ade00000 offset=+0
+replica_1: virt=0x7fd3ade00100 offset=+256
+Stress page:  33554432 bytes (anon+MADV_HUGEPAGE)
+
+--- Starting arm: single_quiet ---
+
+=== ARM: single_quiet (n=1000000) ===
+  min=200 (100.2ns)  p50=320 (160.3ns)  p90=480 (240.5ns)  p95=680 (340.7ns)
+  p99=1260 (631.2ns)  p99.9=1660 (831.6ns)  p99.99=2520 (1262.5ns)  max=125320 (62782.0ns)
+  mean=372.1 (186.4ns)
+
+--- Starting arm: hedged_quiet ---
+  hedged_quiet_ch0 stride: min=820 p50=940 p99=2300 max=297900 (first 10000 samples)
+
+=== ARM: hedged_quiet_ch0 (n=1000000) ===
+  min=200 (100.2ns)  p50=320 (160.3ns)  p90=500 (250.5ns)  p95=700 (350.7ns)
+  p99=1260 (631.2ns)  p99.9=1660 (831.6ns)  p99.99=2520 (1262.5ns)  max=85980 (43073.7ns)
+  mean=378.2 (189.5ns)
+  hedged_quiet_ch1 stride: min=820 p50=920 p99=2720 max=62640 (first 10000 samples)
+
+=== ARM: hedged_quiet_ch1 (n=1000000) ===
+  min=220 (110.2ns)  p50=340 (170.3ns)  p90=500 (250.5ns)  p95=700 (350.7ns)
+  p99=1260 (631.2ns)  p99.9=1640 (821.6ns)  p99.99=2260 (1132.2ns)  max=124960 (62601.7ns)
+  mean=381.5 (191.1ns)
+  Pairing: 814836/1000000 samples paired across 2 channels (81.5%)
+
+=== ARM: hedged_quiet (n=814836) ===
+  min=200 (100.2ns)  p50=320 (160.3ns)  p90=360 (180.4ns)  p95=480 (240.5ns)
+  p99=880 (440.9ns)  p99.9=1300 (651.3ns)  p99.99=1640 (821.6ns)  max=35240 (17654.3ns)
+  mean=333.5 (167.1ns)
+
+--- Starting arm: single_stress ---
+
+=== ARM: single_stress (n=1000000) ===
+  min=220 (110.2ns)  p50=340 (170.3ns)  p90=520 (260.5ns)  p95=760 (380.7ns)
+  p99=1320 (661.3ns)  p99.9=1720 (861.7ns)  p99.99=3040 (1523.0ns)  max=163820 (82069.5ns)
+  mean=400.7 (200.7ns)
+
+--- Starting arm: hedged_stress ---
+  hedged_stress_ch0 stride: min=920 p50=960 p99=2580 max=48100 (first 10000 samples)
+
+=== ARM: hedged_stress_ch0 (n=1000000) ===
+  min=180 (90.2ns)  p50=340 (170.3ns)  p90=520 (260.5ns)  p95=780 (390.8ns)
+  p99=1320 (661.3ns)  p99.9=1700 (851.7ns)  p99.99=2920 (1462.8ns)  max=115600 (57912.6ns)
+  mean=399.4 (200.1ns)
+  hedged_stress_ch1 stride: min=900 p50=960 p99=2500 max=50780 (first 10000 samples)
+
+=== ARM: hedged_stress_ch1 (n=1000000) ===
+  min=180 (90.2ns)  p50=340 (170.3ns)  p90=520 (260.5ns)  p95=760 (380.7ns)
+  p99=1320 (661.3ns)  p99.9=1680 (841.6ns)  p99.99=2380 (1192.3ns)  max=299400 (149991.5ns)
+  mean=399.6 (200.2ns)
+  Pairing: 792917/1000000 samples paired across 2 channels (79.3%)
+
+=== ARM: hedged_stress (n=792917) ===
+  min=180 (90.2ns)  p50=320 (160.3ns)  p90=380 (190.4ns)  p95=480 (240.5ns)
+  p99=1000 (501.0ns)  p99.9=1340 (671.3ns)  p99.99=1580 (791.5ns)  max=45540 (22814.3ns)
+  mean=348.2 (174.5ns)
+arm,n_samples,n_paired,tsc_ghz,min_cyc,p50_cyc,p90_cyc,p95_cyc,p99_cyc,p999_cyc,p9999_cyc,max_cyc,mean_cyc
+single_quiet,1000000,1000000,1.996,200,320,480,680,1260,1660,2520,125320,372.1
+hedged_quiet_ch0,1000000,1000000,1.996,200,320,500,700,1260,1660,2520,85980,378.2
+hedged_quiet_ch1,1000000,1000000,1.996,220,340,500,700,1260,1640,2260,124960,381.5
+hedged_quiet,1000000,814836,1.996,200,320,360,480,880,1300,1640,35240,333.5
+single_stress,1000000,1000000,1.996,220,340,520,760,1320,1720,3040,163820,400.7
+hedged_stress_ch0,1000000,1000000,1.996,180,340,520,780,1320,1700,2920,115600,399.4
+hedged_stress_ch1,1000000,1000000,1.996,180,340,520,760,1320,1680,2380,299400,399.6
+hedged_stress,1000000,792917,1.996,180,320,380,480,1000,1340,1580,45540,348.2

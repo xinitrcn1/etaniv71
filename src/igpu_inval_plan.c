@@ -205,6 +205,10 @@ int main(void)
     uint64_t vram_av  = TS_AMDGPU_GEM_CREATE_CPU_ACCESS_REQUIRED | TS_AMDGPU_GEM_CREATE_VM_ALWAYS_VALID;
 
     if (ts_igpu_open(&g, NULL) != 0) return 1;
+    if (ts_igpu_require_gc_major(&g, 11u, "igpu_inval_plan") != 0) {
+        ts_igpu_close(&g);
+        return 1;
+    }
 
     uint32_t align = g.compute_ip.ib_size_alignment > 0 ? g.compute_ip.ib_size_alignment : 32u;
     double rt_mhz  = (double)g.dev_info.gpu_counter_freq / 1000.0;

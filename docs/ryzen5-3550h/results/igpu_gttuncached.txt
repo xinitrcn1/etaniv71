@@ -1,0 +1,20 @@
+=== AMDGPU DIRECT DEVICE ===
+  Node:        /dev/dri/renderD128 (fd=3, ctx=1)
+  Device ID:   0x15d8 (family=142, rev=1, ext_rev=0x42, fusion=1)
+  Compute IP:  GC 9.0, CUs=8, wave=64, rings=0xf, ib_align=32/32
+  GPU clock:   25000 kHz (25.00 MHz)
+  Memory:      VRAM=2048 MiB (visible=2048 MiB), GTT=6919 MiB
+  IB BO:       handle=1 va=0x10000000 cpu=0x7fd70489c000 (65536 bytes)
+  Target BO:   handle=2 va=0x10010000 cpu=0x7fd70469c000 (2097152 bytes, GTT, UC)
+
+=== DIRECT PM4 COMPUTE-RING WRITE ===
+  Submitting 3104 dwords (12416 bytes) to AMDGPU_HW_IP_COMPUTE ring 0...
+  Verification: PASS (magic=0x5441494c 0x534c4159 0xcafebabe 0xdeadbeef, sentinel=0x1122334455667788, 256 writes, mismatches=0)
+  Host submit+wait: 2423.0 us
+  GPU EOP clock:    t0=73877 t1=113577 delta=39700 ticks (1588.00 us, 6203.1 ns/write+flush)
+  KMD timestamp:    44909 -> 116538 (delta=71629 ticks)
+
+=== CPU CLFLUSH PROBE ON MAPPED iGPU BO (GTT) ===
+  TSC: 2.096 GHz, probes=500000
+  Latency: median=252 (120.2ns) p90=252 (120.2ns) p99=672 (320.6ns) p99.9=777 (370.7ns)
+  Spikes (>882 cyc): 158 (0.032%), harmonics @ 3.90 us: 1T=0 2T=1 3T=0 (0.6%)

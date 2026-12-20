@@ -1,0 +1,88 @@
+==========================================================================
+AMD RDPRU (0F 01 FD) 64-bit Hardware Characterization
+==========================================================================
+CPUID 0x80000008: EBX[4](RDPRU)=1, EDX[31:16](RdpruMaxInput)=1
+
+--- 1. Allowed RDPRU ECX Registers (0..65535 + 5 high/MSR 4K blocks) ---
+  ECX=0x0000 (MPERF): RAX=00000000bd0942f4 RDX=00000000000005cc RCX=aabbccdd00000000
+  ECX=0x0001 (APERF): RAX=000000007ef15894 RDX=0000000000000674 RCX=aabbccdd00000001
+  Sweep 0x0000..0xFFFF: nonzero=2, faults=0
+  High/MSR ranges (5 x 4096 = 20480 values): nonzero=0, faults=0
+
+--- 2. Observable RAX / RDX / RCX / RFLAGS & Rate/Latency ---
+  in RCX=0000000000000000 -> sig=0 RAX=000000002c712a54 RDX=0000000000001685 RCX=0000000000000000 efl_diff=0
+  in RCX=0000000000000001 -> sig=0 RAX=000000008f8a58f4 RDX=0000000000001931 RCX=0000000000000001 efl_diff=0
+  in RCX=0000000000000002 -> sig=0 RAX=0000000000000000 RDX=0000000000000000 RCX=0000000000000002 efl_diff=0
+  in RCX=deadbeef00000000 -> sig=0 RAX=000000002c71e04c RDX=0000000000001685 RCX=deadbeef00000000 efl_diff=0
+  in RCX=deadbeef00000001 -> sig=0 RAX=000000008f8b0d17 RDX=0000000000001931 RCX=deadbeef00000001 efl_diff=0
+  in RCX=deadbeef00000002 -> sig=0 RAX=0000000000000000 RDX=0000000000000000 RCX=deadbeef00000002 efl_diff=0
+  in RCX=00000000ffffffff -> sig=0 RAX=0000000000000000 RDX=0000000000000000 RCX=00000000ffffffff efl_diff=0
+  in RCX=ffffffffffffffff -> sig=0 RAX=0000000000000000 RDX=0000000000000000 RCX=ffffffffffffffff efl_diff=0
+  Spin deltas: dTSC=1821852 dMPERF=1821888 dAPERF=2011646 | MPERF/TSC=1.0000 APERF/MPERF=1.104x
+  Min latency (TSC cyc): RDPRU(0)=72 RDPRU(1)=72 RDPRU(2)=72 RDTSC+LFENCE=108
+
+--- 3. Prefixes with RDPRU (0F 01 FD) ---
+  NP 0F 01 FD                -> EXEC (sig= 0 trap= 0) RAX=000000002cbe0cc4 RDX=0000000000001685 [MPERF]
+  66 0F 01 FD (OSZ)          -> EXEC (sig= 0 trap= 0) RAX=000000002cbe4918 RDX=0000000000001685 [MPERF]
+  F3 0F 01 FD (REP)          -> EXEC (sig= 0 trap= 0) RAX=000000002cbe7df8 RDX=0000000000001685 [MPERF]
+  F2 0F 01 FD (REPNE)        -> EXEC (sig= 0 trap= 0) RAX=000000002cbeb320 RDX=0000000000001685 [MPERF]
+  F0 0F 01 FD (LOCK)         -> #UD  (sig= 4 trap= 6) RAX=cafebabedeadbeef RDX=1122334455667788 [UNCHANGED]
+  67 0F 01 FD (ASZ)          -> EXEC (sig= 0 trap= 0) RAX=000000002cbfd41c RDX=0000000000001685 [MPERF]
+  26 0F 01 FD (ES)           -> EXEC (sig= 0 trap= 0) RAX=000000002cc00c80 RDX=0000000000001685 [MPERF]
+  2E 0F 01 FD (CS)           -> EXEC (sig= 0 trap= 0) RAX=000000002cc04430 RDX=0000000000001685 [MPERF]
+  36 0F 01 FD (SS)           -> EXEC (sig= 0 trap= 0) RAX=000000002cc07ac0 RDX=0000000000001685 [MPERF]
+  3E 0F 01 FD (DS)           -> EXEC (sig= 0 trap= 0) RAX=000000002cc0ae38 RDX=0000000000001685 [MPERF]
+  64 0F 01 FD (FS)           -> EXEC (sig= 0 trap= 0) RAX=000000002cc0e534 RDX=0000000000001685 [MPERF]
+  65 0F 01 FD (GS)           -> EXEC (sig= 0 trap= 0) RAX=000000002cc11aec RDX=0000000000001685 [MPERF]
+  40 0F 01 FD (REX)          -> EXEC (sig= 0 trap= 0) RAX=000000002cc14eac RDX=0000000000001685 [MPERF]
+  41 0F 01 FD (REX.B)        -> EXEC (sig= 0 trap= 0) RAX=000000002cc1826c RDX=0000000000001685 [MPERF]
+  44 0F 01 FD (REX.R)        -> EXEC (sig= 0 trap= 0) RAX=000000002cc1b728 RDX=0000000000001685 [MPERF]
+  48 0F 01 FD (REX.W)        -> EXEC (sig= 0 trap= 0) RAX=000000002cc1ea58 RDX=0000000000001685 [MPERF]
+  4F 0F 01 FD (REX.WRXB)     -> EXEC (sig= 0 trap= 0) RAX=000000002cc2210c RDX=0000000000001685 [MPERF]
+  66 48 0F 01 FD             -> EXEC (sig= 0 trap= 0) RAX=000000002cc255ec RDX=0000000000001685 [MPERF]
+  48 66 0F 01 FD             -> EXEC (sig= 0 trap= 0) RAX=000000002cc28bec RDX=0000000000001685 [MPERF]
+  F3 48 0F 01 FD             -> EXEC (sig= 0 trap= 0) RAX=000000002cc2bff4 RDX=0000000000001685 [MPERF]
+  F2 48 0F 01 FD             -> EXEC (sig= 0 trap= 0) RAX=000000002cc2f3d8 RDX=0000000000001685 [MPERF]
+  66 F3 0F 01 FD             -> EXEC (sig= 0 trap= 0) RAX=000000002cc32990 RDX=0000000000001685 [MPERF]
+  F3 66 0F 01 FD             -> EXEC (sig= 0 trap= 0) RAX=000000002cc361ac RDX=0000000000001685 [MPERF]
+  66 F2 0F 01 FD             -> EXEC (sig= 0 trap= 0) RAX=000000002cc4fff4 RDX=0000000000001685 [MPERF]
+  C5 F8 01 FD (VEX2.NP)      -> #UD  (sig= 4 trap= 6) RAX=cafebabedeadbeef RDX=1122334455667788 [UNCHANGED]
+  C5 F9 01 FD (VEX2.66)      -> #UD  (sig= 4 trap= 6) RAX=cafebabedeadbeef RDX=1122334455667788 [UNCHANGED]
+  C5 FA 01 FD (VEX2.F3)      -> #UD  (sig= 4 trap= 6) RAX=cafebabedeadbeef RDX=1122334455667788 [UNCHANGED]
+  C5 FB 01 FD (VEX2.F2)      -> #UD  (sig= 4 trap= 6) RAX=cafebabedeadbeef RDX=1122334455667788 [UNCHANGED]
+  C4 E1 78 01 FD (VEX3.0F)   -> #UD  (sig= 4 trap= 6) RAX=cafebabedeadbeef RDX=1122334455667788 [UNCHANGED]
+  62 F1 7C 48 01 FD (EVEX)   -> #UD  (sig= 4 trap= 6) RAX=cafebabedeadbeef RDX=1122334455667788 [UNCHANGED]
+  12x2E + 0F 01 FD (15B)     -> EXEC (sig= 0 trap= 0) RAX=000000002cc711b0 RDX=0000000000001685 [MPERF]
+  13x2E + 0F 01 FD (16B)     -> #GP  (sig=11 trap=13) RAX=cafebabedeadbeef RDX=1122334455667788 [UNCHANGED]
+
+--- 4. Cross-Page (RX -> RW/NX & PROT_NONE) & Cross-Cacheline Fault Audit ---
+  0F 01 FD split=1/3 p2=RW(NX) -> sig=11 trap=14 err=0x15 rip_off=+0 RAX=cafebabedeadbeef RDX=1122334455667788 [POISON UNTOUCHED]
+  0F 01 FD split=2/3 p2=RW(NX) -> sig=11 trap=14 err=0x15 rip_off=+0 RAX=cafebabedeadbeef RDX=1122334455667788 [POISON UNTOUCHED]
+  0F 01 FD split=3/3 p2=RW(NX) -> sig=11 trap=14 err=0x15 rip_off=+3 RAX=000000002cc8a548 RDX=0000000000001685 [READ LIVE MPERF]
+  0F 01 FD split=1/3 p2=NONE   -> sig=11 trap=14 err=0x14 rip_off=+0 RAX=cafebabedeadbeef RDX=1122334455667788 [POISON UNTOUCHED]
+  0F 01 FD split=2/3 p2=NONE   -> sig=11 trap=14 err=0x14 rip_off=+0 RAX=cafebabedeadbeef RDX=1122334455667788 [POISON UNTOUCHED]
+  0F 01 FD split=3/3 p2=NONE   -> sig=11 trap=14 err=0x14 rip_off=+3 RAX=000000002cca46a8 RDX=0000000000001685 [READ LIVE MPERF]
+  66 0F 01 FD        (RW/NX): 1:PF 2:PF 3:PF 4:EXEC->PF(READ) 
+  F3 0F 01 FD        (RW/NX): 1:PF 2:PF 3:PF 4:EXEC->PF(READ) 
+  F2 0F 01 FD        (RW/NX): 1:PF 2:PF 3:PF 4:EXEC->PF(READ) 
+  F0 0F 01 FD        (RW/NX): 1:PF 2:PF 3:PF 4:UD 
+  48 0F 01 FD        (RW/NX): 1:PF 2:PF 3:PF 4:EXEC->PF(READ) 
+  C5 F8 01 FD        (RW/NX): 1:PF 2:PF 3:PF 4:UD 
+  13x2E + 0F 01 FD   (RW/NX): 1:PF 2:PF 3:PF 4:PF 5:PF 6:PF 7:PF 8:PF 9:PF 10:PF 11:PF 12:PF 13:PF 14:PF 15:GP 16:GP 
+
+  Cross-cacheline (64B boundary @ offset 60..64):
+    off=60 (aligned ): sig=0 RAX=000000002cd80128 RDX=0000000000001685 warm=108c cold_clflush=288c
+    off=61 (aligned ): sig=0 RAX=000000002ce0aba8 RDX=0000000000001685 warm=108c cold_clflush=324c
+    off=62 (0F 01|FD): sig=0 RAX=000000002ce95790 RDX=0000000000001685 warm=108c cold_clflush=324c
+    off=63 (0F|01 FD): sig=0 RAX=000000002cf1ffd0 RDX=0000000000001685 warm=108c cold_clflush=324c
+    off=64 (aligned ): sig=0 RAX=000000002cfaf58c RDX=0000000000001685 warm=108c cold_clflush=288c
+
+  Fault ordering around cross-cacheline RDPRU:
+    off=62 RDPRU;UD2   -> sig= 4 trap= 6 rip_off=+3 RAX=000000002d039388 (READ LIVE MPERF)
+    off=62 UD2;RDPRU   -> sig= 4 trap= 6 rip_off=+0 RAX=cafebabedeadbeef (POISON UNTOUCHED)
+    off=62 LD[0];RDPRU -> sig=11 trap=14 rip_off=+0 RAX=cafebabedeadbeef (POISON UNTOUCHED)
+    off=62 RDPRU;LD[0] -> sig=11 trap=14 rip_off=+3 RAX=000000002d048d90 (READ LIVE MPERF)
+    off=63 RDPRU;UD2   -> sig= 4 trap= 6 rip_off=+3 RAX=000000002d04e01c (READ LIVE MPERF)
+    off=63 UD2;RDPRU   -> sig= 4 trap= 6 rip_off=+0 RAX=cafebabedeadbeef (POISON UNTOUCHED)
+    off=63 LD[0];RDPRU -> sig=11 trap=14 rip_off=+0 RAX=cafebabedeadbeef (POISON UNTOUCHED)
+    off=63 RDPRU;LD[0] -> sig=11 trap=14 rip_off=+3 RAX=000000002d05cb18 (READ LIVE MPERF)

@@ -1,0 +1,18 @@
+==========================================================================
+AMD RDPRU (0F 01 FD) 64-bit Hardware Characterization
+==========================================================================
+CPUID 0x80000008: EBX[4](RDPRU)=0, EDX[31:16](RdpruMaxInput)=0
+
+--- 1. Allowed RDPRU ECX Registers (0..65535 + 5 high/MSR 4K blocks) ---
+  Sweep 0x0000..0xFFFF: nonzero=0, faults=65536
+  High/MSR ranges (5 x 4096 = 20480 values): nonzero=0, faults=20480
+
+--- 2. Observable RAX / RDX / RCX / RFLAGS & Rate/Latency ---
+  in RCX=0000000000000000 -> sig=4 RAX=cafebabedeadbeef RDX=1122334455667788 RCX=0000000000000000 efl_diff=0
+  in RCX=0000000000000001 -> sig=4 RAX=cafebabedeadbeef RDX=1122334455667788 RCX=0000000000000001 efl_diff=0
+  in RCX=0000000000000002 -> sig=4 RAX=cafebabedeadbeef RDX=1122334455667788 RCX=0000000000000002 efl_diff=0
+  in RCX=deadbeef00000000 -> sig=4 RAX=cafebabedeadbeef RDX=1122334455667788 RCX=deadbeef00000000 efl_diff=0
+  in RCX=deadbeef00000001 -> sig=4 RAX=cafebabedeadbeef RDX=1122334455667788 RCX=deadbeef00000001 efl_diff=0
+  in RCX=deadbeef00000002 -> sig=4 RAX=cafebabedeadbeef RDX=1122334455667788 RCX=deadbeef00000002 efl_diff=0
+  in RCX=00000000ffffffff -> sig=4 RAX=cafebabedeadbeef RDX=1122334455667788 RCX=00000000ffffffff efl_diff=0
+  in RCX=ffffffffffffffff -> sig=4 RAX=cafebabedeadbeef RDX=1122334455667788 RCX=ffffffffffffffff efl_diff=0

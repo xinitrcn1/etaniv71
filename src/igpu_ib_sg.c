@@ -536,6 +536,10 @@ int main(void)
 
     if (ts_igpu_open(&g, NULL) != 0)
         return 1;
+    if (ts_igpu_require_gc_major(&g, 11u, "igpu_ib_sg") != 0) {
+        ts_igpu_close(&g);
+        return 1;
+    }
 
     printf("=== GFX1103 IB-PACKET CACHED SCATTER/GATHER SUITE ===\n");
     printf("  Device: 0x%04x, CUs=%u, clock=%.3f MHz\n",

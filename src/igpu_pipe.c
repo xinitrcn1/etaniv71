@@ -394,6 +394,10 @@ int main(void)
     ts_igpu_t g;
     if (ts_igpu_open(&g, NULL) != 0)
         return 1;
+    if (ts_igpu_require_gc_major(&g, 11u, "igpu_pipe") != 0) {
+        ts_igpu_close(&g);
+        return 1;
+    }
 
     printf("Device: %s (0x%04x, GC %u.%u, %u CUs, RT=%.3f MHz)\n\n",
            g.dev_path, g.dev_info.device_id,

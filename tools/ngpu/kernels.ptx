@@ -1,0 +1,138 @@
+.version 7.4
+.target sm_86
+.address_size 64
+// args struct (loads/stores): {u64 buf; u64 out; u32 n; u32 pad}
+// One-shot VRAM initializer: fills p_words u32 words at p_buf with 1. RM scrubs fresh VRAM
+// allocations to zero, and an all-zero load buffer would collapse the dependent chain onto a
+// single L2-resident line -- the CUDA probe's cuMemsetD32(buf, 1) equivalent.
+.visible .entry ngpu_init(.param .u64 p_buf, .param .u32 p_words)
+{
+    .reg .u64 %a;
+    .reg .u32 %i, %one, %w;
+    .reg .pred %q;
+    ld.param.u64 %a, [p_buf];
+    ld.param.u32 %w, [p_words];
+    mov.u32 %one, 1;
+    mov.u32 %i, 0;
+L_init_loop:
+    st.global.u32 [%a], %one;
+    add.u64 %a, %a, 4;
+    add.u32 %i, %i, 1;
+    setp.lt.u32 %q, %i, %w;
+    @%q bra L_init_loop;
+    ret;
+}
+
+.visible .entry ngpu_gt(.param .u64 p_out, .param .u32 p_spin)
+{
+    .reg .u64 %o, %t1, %t2, %c1, %c2;
+    .reg .u32 %d, %k;
+    .reg .pred %q;
+    ld.param.u64 %o, [p_out];
+    ld.param.u32 %k, [p_spin];
+    mov.u64 %t1, %globaltimer;
+    mov.u64 %c1, %clock64;
+    mov.u32 %d, 0;
+L_gt_spin:
+    add.u32 %d, %d, 1;
+    sub.u32 %k, %k, 1;
+    setp.ne.u32 %q, %k, 0;
+    @%q bra L_gt_spin;
+    st.global.u32 [%o+20], %d;
+    membar.gl;
+    mov.u64 %t2, %globaltimer;
+    mov.u64 %c2, %clock64;
+    st.global.u64 [%o], %t1;
+    st.global.u64 [%o+8], %t2;
+    st.global.u64 [%o+24], %c1;
+    st.global.u64 [%o+32], %c2;
+    ret;
+}
+
+.visible .entry ngpu_loads(.param .u64 p_args)
+{
+    .reg .u64 %base, %buf, %out, %t1, %t2, %a;
+    .reg .u32 %v, %idx, %mask, %cnt;
+    .reg .pred %p;
+    ld.param.u64 %base, [p_args];
+    ld.global.u64 %buf, [%base];
+    ld.global.u64 %out, [%base+8];
+    ld.global.u32 %cnt, [%base+16];
+    st.global.u32 [%out+16], %cnt;
+    mov.u64 %t1, %globaltimer;
+    st.global.u64 [%out], %t1;
+    mov.u32 %idx, 0;
+    mov.u32 %mask, 1048575;
+L_loop_loads:
+    mul.wide.u32 %a, %idx, 4;
+    add.u64 %a, %a, %buf;
+    ld.global.u32 %v, [%a];
+    mad.lo.u32 %idx, %v, 2654435761, %idx;
+    and.b32 %idx, %idx, %mask;
+    sub.u32 %cnt, %cnt, 1;
+    setp.ne.u32 %p, %cnt, 0;
+    @%p bra L_loop_loads;
+    st.global.u32 [%out+20], %v;
+    membar.gl;
+    mov.u64 %t2, %globaltimer;
+    st.global.u64 [%out+8], %t2;
+    ret;
+}
+
+.visible .entry ngpu_stores(.param .u64 p_args)
+{
+    .reg .u64 %base, %buf, %out, %t1, %t2, %a;
+    .reg .u32 %i, %idx, %mask, %cnt;
+    .reg .pred %p;
+    ld.param.u64 %base, [p_args];
+    ld.global.u64 %buf, [%base];
+    ld.global.u64 %out, [%base+8];
+    ld.global.u32 %cnt, [%base+16];
+    mov.u64 %t1, %globaltimer;
+    st.global.u64 [%out], %t1;
+    mov.u32 %i, 0;
+    mov.u32 %mask, 262143;
+L_loop_stores:
+    and.b32 %idx, %i, %mask;
+    mul.wide.u32 %a, %idx, 4;
+    add.u64 %a, %a, %buf;
+    st.global.u32 [%a], %i;
+    membar.gl;
+    add.u32 %i, %i, 1;
+    sub.u32 %cnt, %cnt, 1;
+    setp.ne.u32 %p, %cnt, 0;
+    @%p bra L_loop_stores;
+    mov.u64 %t2, %globaltimer;
+    st.global.u64 [%out+8], %t2;
+    ret;
+}
+
+.visible .entry ngpu_stores_plain(.param .u64 p_args)
+{
+    .reg .u64 %base, %buf, %out, %t1, %t2, %a;
+    .reg .u32 %i, %idx, %mask, %cnt;
+    .reg .pred %p;
+    ld.param.u64 %base, [p_args];
+    ld.global.u64 %buf, [%base];
+    ld.global.u64 %out, [%base+8];
+    ld.global.u32 %cnt, [%base+16];
+    mov.u64 %t1, %globaltimer;
+    st.global.u64 [%out], %t1;
+    mov.u32 %i, 0;
+    mov.u32 %mask, 262143;
+L_loop_stores_p:
+    and.b32 %idx, %i, %mask;
+    mul.wide.u32 %a, %idx, 4;
+    add.u64 %a, %a, %buf;
+    st.global.u32 [%a], %i;
+    add.u32 %i, %i, 1;
+    sub.u32 %cnt, %cnt, 1;
+    setp.ne.u32 %p, %cnt, 0;
+    @%p bra L_loop_stores_p;
+    st.global.u32 [%out+20], %i;
+    membar.gl;
+    mov.u64 %t2, %globaltimer;
+    st.global.u64 [%out+8], %t2;
+    ret;
+}
+
